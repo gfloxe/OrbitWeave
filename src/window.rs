@@ -84,9 +84,18 @@ fn set_through(h: HWND, on: bool) {
 }
 /// Windows ne redonne pas le déplacement qui vient de rendre la fenêtre cliquable : sans ceci,
 /// une souris qui s'arrête juste en arrivant sur un élément ne le survolerait pas.
+/// Le crochet suit la souris partout : rien si une autre fenêtre est devant la roue à cet endroit.
 fn push_move(h: HWND, mut p: POINT) {
+    if unsafe { WindowFromPoint(p) } != h { return }
+    // Sans cette demande, une fenêtre venue devant une souris arrêtée laisserait la branche ouverte dessous.
+    watch_leave(h);
     unsafe { let _ = ScreenToClient(h, &mut p); }
     push(Event::Move(p.x, p.y));
+}
+/// Windows préviendra quand la souris ne sera plus sur la roue.
+fn watch_leave(h: HWND) {
+    let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
+    unsafe { let _ = TrackMouseEvent(&mut t); }
 }
 
 unsafe extern "system" fn procedure(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -107,8 +116,7 @@ unsafe extern "system" fn procedure(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> 
                 return LRESULT(HTTRANSPARENT as isize);
             }
             WM_MOUSEMOVE => {
-                let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
-                let _ = TrackMouseEvent(&mut t);
+                watch_leave(h);
                 push(Event::Move(x, y));
             }
             WM_MOUSELEAVE => if !HELD.load(SeqCst) { push(Event::Leave) },
