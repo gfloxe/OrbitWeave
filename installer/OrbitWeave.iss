@@ -2,19 +2,27 @@
 ;   ISCC /DAppVersion=1.2.3 installer\OrbitWeave.iss   (l'appli publiée doit être dans publish\)
 ; Installation pour l'utilisateur seul, sans droits administrateur : la mise à jour depuis l'appli se fait sans fenêtre Windows.
 
+; Essai sans toucher à la vraie app : /DEssai=C:\dossier (autre identité, autre dossier, rien au démarrage).
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 
 [Setup]
+#ifdef Essai
+AppId={{0E55A1E5-79F9-4C00-B21B-FB0581E303B4}
+DefaultDirName={#Essai}
+UninstallDisplayName=OrbitWeave (essai)
+#else
 AppId={{8342D9AD-79F9-4C00-B21B-FB0581E303B4}
+DefaultDirName={localappdata}\Programs\OrbitWeave
+UninstallDisplayName=OrbitWeave
+#endif
 AppName=OrbitWeave
 AppVersion={#AppVersion}
 AppVerName=OrbitWeave {#AppVersion}
 AppPublisher=gfloxe
 AppPublisherURL=https://github.com/gfloxe/OrbitWeave
 AppUpdatesURL=https://github.com/gfloxe/OrbitWeave/releases
-DefaultDirName={localappdata}\Programs\OrbitWeave
 DisableProgramGroupPage=yes
 ; Toujours le même dossier, à lui seul : la mise à jour peut y faire le ménage sans risque.
 DisableDirPage=yes
@@ -28,8 +36,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\OrbitWeave.exe
-SetupIconFile=..\Assets\OrbitWeave.ico
-UninstallDisplayName=OrbitWeave
+SetupIconFile=..\assets\OrbitWeave.ico
 ; La roue est fermée par l'appli elle-même (ou par l'utilisateur) : voir InitializeSetup.
 CloseApplications=no
 
@@ -42,13 +49,29 @@ Name: "startup"; Description: "Lancer OrbitWeave au démarrage de Windows"; Chec
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [InstallDelete]
-; Une mise à jour repart d'un dossier propre : aucun fichier d'une ancienne version ne reste.
-Type: filesandordirs; Name: "{app}\*.dll"
-Type: filesandordirs; Name: "{app}\*.json"
+; L'ancienne version (.NET) laissait 180 Mo : ses fichiers, et eux seuls, sont retirés.
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.json"
+Type: files; Name: "{app}\OrbitWeave.pdb"
+Type: files; Name: "{app}\createdump.exe"
+Type: filesandordirs; Name: "{app}\cs"
+Type: filesandordirs; Name: "{app}\de"
+Type: filesandordirs; Name: "{app}\es"
+Type: filesandordirs; Name: "{app}\fr"
+Type: filesandordirs; Name: "{app}\it"
+Type: filesandordirs; Name: "{app}\ja"
+Type: filesandordirs; Name: "{app}\ko"
+Type: filesandordirs; Name: "{app}\pl"
+Type: filesandordirs; Name: "{app}\pt-BR"
+Type: filesandordirs; Name: "{app}\ru"
+Type: filesandordirs; Name: "{app}\tr"
+Type: filesandordirs; Name: "{app}\zh-Hans"
+Type: filesandordirs; Name: "{app}\zh-Hant"
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+#ifndef Essai
 [Icons]
 Name: "{autoprograms}\OrbitWeave"; Filename: "{app}\OrbitWeave.exe"
 Name: "{autodesktop}\OrbitWeave"; Filename: "{app}\OrbitWeave.exe"; Tasks: desktopicon
@@ -62,10 +85,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 ; Aussi en mode silencieux (mise à jour depuis l'appli) : la roue revient toute seule.
 Filename: "{app}\OrbitWeave.exe"; Description: "Lancer OrbitWeave"; Flags: nowait postinstall
+#endif
 
 [Code]
 const
+#ifdef Essai
+  WheelMutex = 'Local\OrbitWeave.Installateur.Essai';
+#else
   WheelMutex = 'Local\OrbitWeave.DesktopWidget';
+#endif
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8342D9AD-79F9-4C00-B21B-FB0581E303B4}_is1';
 
 var
